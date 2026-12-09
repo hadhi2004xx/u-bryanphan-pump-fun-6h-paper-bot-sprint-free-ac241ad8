@@ -74,6 +74,10 @@ const FADE_NET_SOL = 2;
 /** Exit after this many slots held (unless up HOLD_IF_UP). */
 const MAX_HOLD = 1200;
 const HOLD_IF_UP = 0.2;
+/** Exit a position whose curve has seen no trade for this many slots (dead coin, free the slot). */
+const STALE_SLOTS = 2000;
+/** Exit a position whose close value fell under this (dust: not worth its own tx fee). */
+const DUST_SOL = 0.002;
 /** Slots to wait after an exit before the same curve may be bought again. */
 const COOLDOWN = 100;
 /** Most entries per curve over the run. */
@@ -309,6 +313,8 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
     if (!exit && cv.rq >= FULL_EXIT_RQ) exit = true;
     if (!exit && t.devSold && !h.devSoldAtOpen) exit = true;
     if (!exit && now - h.opened > MAX_HOLD && value < cost * (1 + HOLD_IF_UP)) exit = true;
+    if (!exit && now - t.lastTradeSlot > STALE_SLOTS) exit = true;
+    if (!exit && value < DUST_SOL) exit = true;
     if (!exit) continue;
     h.exiting = true;
     if (pendingByMint.has(mint)) {
